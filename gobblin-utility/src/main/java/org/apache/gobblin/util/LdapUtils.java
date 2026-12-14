@@ -71,11 +71,15 @@ public class LdapUtils {
     _ldapUser = config.getString(LDAP_USER_KEY);
     _ldapPassword = password;
     _ldapBaseDN = config.getString(LDAP_BASE_DN_KEY);
-    if(config.hasPath(LDAP_USE_SECURE_TRUSTMANAGER)) {
+    if (config.hasPath(LDAP_USE_SECURE_TRUSTMANAGER)) {
       _ldapUseSecureTrustManager = config.getBoolean(LDAP_USE_SECURE_TRUSTMANAGER);
     } else {
-      _ldapUseSecureTrustManager = false;
+      _ldapUseSecureTrustManager = true;
     }
+  }
+
+  public boolean isUseSecureTrustManager() {
+    return _ldapUseSecureTrustManager;
   }
 
   /**

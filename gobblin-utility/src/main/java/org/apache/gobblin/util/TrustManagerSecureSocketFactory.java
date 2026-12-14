@@ -20,12 +20,14 @@ package org.apache.gobblin.util;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.Socket;
+import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.LoggerFactory;
 
+import javax.net.SocketFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
@@ -45,12 +47,17 @@ public class TrustManagerSecureSocketFactory extends SSLSocketFactory {
   public TrustManagerSecureSocketFactory(String[] ciphers, String protocol) {
     try {
       SSLContext ctx = SSLContext.getInstance("TLS");
+      ctx.init(null, null, null);
       this.sslSocketFactory = ctx.getSocketFactory();
-      this.ciphers = (null == ciphers) ? sslSocketFactory.getSupportedCipherSuites() : ciphers;
+      this.ciphers = (null == ciphers) ? sslSocketFactory.getDefaultCipherSuites() : ciphers;
       this.protocol = (null == protocol) ? ctx.getProtocol() : protocol;
-    } catch (NoSuchAlgorithmException e) {
+    } catch (NoSuchAlgorithmException | KeyManagementException e) {
       throw new RuntimeException("Issue in initializing TrustManagerSecureSocketFactory.", e);
     }
+  }
+
+  public static SocketFactory getDefault() {
+    return new TrustManagerSecureSocketFactory();
   }
 
   public String[] getDefaultCipherSuites() {
