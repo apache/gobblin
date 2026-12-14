@@ -129,21 +129,12 @@ public class FlowSpecSearchObject implements SpecSearchObject {
 
     // If the propertyFilter is myKey=myValue, it looks for a config where key is `myKey` and value contains string `myValue`.
     // If the propertyFilter string does not have `=`, it considers the string as a key and just looks for its existence.
-    // Multiple occurrences of `=` in  propertyFilter are not supported and ignored completely.
-    if (this.getPropertyFilter() != null) {
-      String propertyFilter = this.getPropertyFilter();
-      Splitter commaSplitter = Splitter.on(",").trimResults().omitEmptyStrings();
-      for (String property : commaSplitter.splitToList(propertyFilter)) {
-        if (property.contains("=")) {
-          String[] keyValue = property.split("=");
-          if (keyValue.length != 2) {
-            log.error("Incorrect flow config search query");
-            continue;
-          }
-          conditions.add("spec_json->'$.configAsProperties.\"" + keyValue[0] + "\"' like " + "'%" + keyValue[1] + "%'");
-        } else {
-          conditions.add("spec_json->'$.configAsProperties.\"" + property + "\"' is not null");
-        }
+    // Multiple occurrences of `=` in propertyFilter are not supported and ignored completely.
+    for (String[] keyValue : parsePropertyFilters()) {
+      if (keyValue.length == 2) {
+        conditions.add("JSON_EXTRACT(spec_json, ?) LIKE ?");
+      } else {
+        conditions.add("JSON_EXTRACT(spec_json, ?) IS NOT NULL");
       }
     }
 
@@ -151,6 +142,31 @@ public class FlowSpecSearchObject implements SpecSearchObject {
       throw new IOException("At least one condition is required to query flow configs.");
     }
     return baseStatement + String.join(" AND ", conditions) + String.join(" ", limitAndOffset);
+  }
+
+  private List<String[]> parsePropertyFilters() {
+    List<String[]> parsedFilters = new ArrayList<>();
+    if (this.getPropertyFilter() != null) {
+      Splitter commaSplitter = Splitter.on(",").trimResults().omitEmptyStrings();
+      for (String property : commaSplitter.splitToList(this.getPropertyFilter())) {
+        if (property.contains("=")) {
+          String[] keyValue = property.split("=");
+          if (keyValue.length != 2) {
+            log.error("Incorrect flow config search query");
+            continue;
+          }
+          parsedFilters.add(keyValue);
+        } else {
+          parsedFilters.add(new String[]{property});
+        }
+      }
+    }
+    return parsedFilters;
+  }
+
+  private static String buildJsonPropertyPath(String key) {
+    String escapedKey = key.replace("\\", "\\\\").replace("\"", "\\\"");
+    return "$.configAsProperties.\"" + escapedKey + "\"";
   }
 
   @Override
@@ -194,12 +210,23 @@ public class FlowSpecSearchObject implements SpecSearchObject {
       statement.setString(++i, this.getSchedule());
     }
 
+    if (this.getModifiedTimestamp() != null) {
+      statement.setString(++i, this.getModifiedTimestamp());
+    }
+
     if (this.getIsRunImmediately() != null) {
       statement.setBoolean(++i, this.getIsRunImmediately());
     }
 
     if (this.getOwningGroup() != null) {
       statement.setString(++i, this.getOwningGroup());
+    }
+
+    for (String[] keyValue : parsePropertyFilters()) {
+      statement.setString(++i, buildJsonPropertyPath(keyValue[0]));
+      if (keyValue.length == 2) {
+        statement.setString(++i, "%" + keyValue[1] + "%");
+      }
     }
 
     if (this.getCount() > 0) {
