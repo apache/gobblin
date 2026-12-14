@@ -341,7 +341,41 @@ public class FSSpecStore extends InstrumentedSpecStore {
    * @return
    */
   protected Path getPathForURI(Path fsSpecStoreDirPath, URI uri, String version) {
-    return PathUtils.addExtension(PathUtils.mergePaths(fsSpecStoreDirPath, new Path(uri)), version);
+    Preconditions.checkArgument(fsSpecStoreDirPath != null, "FSSpecStore directory path should not be null");
+    Preconditions.checkArgument(uri != null, "Spec URI should not be null");
+    Preconditions.checkArgument(version != null, "Spec version should not be null");
+
+    if (hasInvalidPathSegment(uri.getPath()) || hasInvalidPathSegment(version)
+        || version.contains("/") || version.contains("\\")) {
+      throw new IllegalArgumentException(
+          String.format("Spec URI [%s] or version [%s] contains invalid path segment", uri, version));
+    }
+
+    Path mergedPath = PathUtils.addExtension(PathUtils.mergePaths(fsSpecStoreDirPath, new Path(uri)), version);
+
+    java.nio.file.Path normalizedRoot = java.nio.file.Paths.get(fsSpecStoreDirPath.toUri().getPath()).normalize();
+    java.nio.file.Path normalizedTarget = java.nio.file.Paths.get(mergedPath.toUri().getPath()).normalize();
+    if (!normalizedTarget.startsWith(normalizedRoot) || normalizedTarget.equals(normalizedRoot)) {
+      throw new IllegalArgumentException(
+          String.format("Resolved spec path [%s] must be within FSSpecStore root directory [%s]", mergedPath, fsSpecStoreDirPath));
+    }
+
+    return mergedPath;
+  }
+
+  private static boolean hasInvalidPathSegment(String pathStr) {
+    if (pathStr == null) {
+      return false;
+    }
+    if (pathStr.contains("\\") || pathStr.indexOf('\0') >= 0) {
+      return true;
+    }
+    for (String segment : pathStr.split("/")) {
+      if ("..".equals(segment)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

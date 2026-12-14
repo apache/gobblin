@@ -296,9 +296,14 @@ public class FlowConfigsV2ResourceHandler implements FlowConfigsResourceHandlerI
    * @return {@link FlowSpec} created with attributes from flowConfig
    */
   public static FlowSpec createFlowSpecForConfig(FlowConfig flowConfig) {
+    String flowGroup = flowConfig.getId().getFlowGroup();
+    String flowName = flowConfig.getId().getFlowName();
+    validateFlowIdSegment("flowGroup", flowGroup);
+    validateFlowIdSegment("flowName", flowName);
+
     ConfigBuilder configBuilder = ConfigBuilder.create()
-        .addPrimitive(ConfigurationKeys.FLOW_GROUP_KEY, flowConfig.getId().getFlowGroup())
-        .addPrimitive(ConfigurationKeys.FLOW_NAME_KEY, flowConfig.getId().getFlowName());
+        .addPrimitive(ConfigurationKeys.FLOW_GROUP_KEY, flowGroup)
+        .addPrimitive(ConfigurationKeys.FLOW_NAME_KEY, flowName);
 
     if (flowConfig.hasSchedule()) {
       Schedule schedule = flowConfig.getSchedule();
@@ -352,6 +357,13 @@ public class FlowConfigsV2ResourceHandler implements FlowConfigsResourceHandlerI
       return FlowSpec.builder().withConfig(configWithFallback).withTemplate(templateURI).build();
     } catch (URISyntaxException e) {
       throw new FlowConfigLoggedException(HttpStatus.S_400_BAD_REQUEST, "bad URI " + flowConfig.getTemplateUris(), e);
+    }
+  }
+
+  private static void validateFlowIdSegment(String fieldName, String value) {
+    if (value != null && (value.contains("..") || value.contains("/") || value.contains("\\") || value.indexOf('\0') >= 0)) {
+      throw new FlowConfigLoggedException(HttpStatus.S_400_BAD_REQUEST,
+          "Invalid " + fieldName + ": contains disallowed path characters");
     }
   }
 

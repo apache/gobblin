@@ -77,4 +77,22 @@ public class FlowConfigsV2ResourceHandlerTest {
     Assert.assertEquals(flowSpec.getTemplateURIs().get().size(), 1);
     Assert.assertTrue(flowSpec.getTemplateURIs().get().contains(new URI(TEST_TEMPLATE_URI)));
   }
+
+  @Test(expectedExceptions = FlowConfigLoggedException.class)
+  public void testCreateFlowSpecRejectsInvalidFlowGroup() {
+    FlowConfig flowConfig = new FlowConfig()
+        .setId(new FlowId().setFlowGroup("../other").setFlowName(TEST_FLOW_NAME))
+        .setTemplateUris(TEST_TEMPLATE_URI)
+        .setProperties(new StringMap());
+    FlowConfigsV2ResourceHandler.createFlowSpecForConfig(flowConfig);
+  }
+
+  @Test(expectedExceptions = FlowConfigLoggedException.class)
+  public void testCreateFlowSpecRejectsInvalidFlowName() {
+    FlowConfig flowConfig = new FlowConfig()
+        .setId(new FlowId().setFlowGroup(TEST_GROUP_NAME).setFlowName("../../other"))
+        .setTemplateUris(TEST_TEMPLATE_URI)
+        .setProperties(new StringMap());
+    FlowConfigsV2ResourceHandler.createFlowSpecForConfig(flowConfig);
+  }
 }

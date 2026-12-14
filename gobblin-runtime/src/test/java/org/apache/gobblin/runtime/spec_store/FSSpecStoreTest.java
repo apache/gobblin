@@ -154,4 +154,26 @@ public class FSSpecStoreTest {
     Assert.assertTrue(result.contains(specURI1));
     Assert.assertTrue(result.contains(specURI2));
   }
+
+  @Test
+  public void testInvalidSpecPathsRejected() throws Exception {
+    Properties properties = new Properties();
+    File tmpDir = Files.createTempDir();
+    properties.setProperty(FSSpecStore.SPECSTORE_FS_DIR_KEY, tmpDir.getAbsolutePath());
+    SpecSerDe specSerDe = Mockito.mock(SpecSerDe.class);
+    FSSpecStore fsSpecStore = new FSSpecStore(ConfigUtils.propertiesToConfig(properties), specSerDe);
+
+    Path rootPath = new Path("/a/b/c");
+    Path validPath = fsSpecStore.getPathForURI(rootPath, URI.create("/group1/flow1"), ".1");
+    Assert.assertEquals(validPath, new Path("/a/b/c/group1/flow1.1"));
+
+    Assert.assertThrows(IllegalArgumentException.class,
+        () -> fsSpecStore.getPathForURI(rootPath, URI.create("/../../otherDir"), "1"));
+    Assert.assertThrows(IllegalArgumentException.class,
+        () -> fsSpecStore.getPathForURI(rootPath, URI.create("/group1/../group2/flow1"), "1"));
+    Assert.assertThrows(IllegalArgumentException.class,
+        () -> fsSpecStore.getPathForURI(rootPath, URI.create("/group1/flow1"), "../1"));
+    Assert.assertThrows(IllegalArgumentException.class,
+        () -> fsSpecStore.getPathForURI(rootPath, URI.create("/"), ""));
+  }
 }
