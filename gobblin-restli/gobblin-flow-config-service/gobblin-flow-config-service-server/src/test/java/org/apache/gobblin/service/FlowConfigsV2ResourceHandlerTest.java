@@ -78,6 +78,36 @@ public class FlowConfigsV2ResourceHandlerTest {
     Assert.assertTrue(flowSpec.getTemplateURIs().get().contains(new URI(TEST_TEMPLATE_URI)));
   }
 
+  @Test
+  public void testCreateFlowSpecIgnoresSystemEnvironment() {
+    String pathEnv = System.getenv("PATH");
+    Assert.assertNotNull(pathEnv);
+
+    Map<String, String> flowProperties = Maps.newHashMap();
+    flowProperties.put("prop.optional", "${?PATH}");
+    flowProperties.put("normal.key", "normalValue");
+    FlowConfig flowConfig = new FlowConfig()
+        .setId(new FlowId().setFlowGroup(TEST_GROUP_NAME).setFlowName(TEST_FLOW_NAME))
+        .setTemplateUris(TEST_TEMPLATE_URI)
+        .setSchedule(new Schedule().setCronSchedule(TEST_SCHEDULE).setRunImmediately(true))
+        .setProperties(new StringMap(flowProperties));
+
+    FlowSpec flowSpec = FlowConfigsV2ResourceHandler.createFlowSpecForConfig(flowConfig);
+    Assert.assertFalse(flowSpec.getConfig().hasPath("prop.optional"));
+    Assert.assertEquals(flowSpec.getConfig().getString("normal.key"), "normalValue");
+
+    flowProperties = Maps.newHashMap();
+    flowProperties.put("prop.required", "${PATH}");
+    flowConfig = new FlowConfig()
+        .setId(new FlowId().setFlowGroup(TEST_GROUP_NAME).setFlowName(TEST_FLOW_NAME))
+        .setTemplateUris(TEST_TEMPLATE_URI)
+        .setSchedule(new Schedule().setCronSchedule(TEST_SCHEDULE).setRunImmediately(true))
+        .setProperties(new StringMap(flowProperties));
+
+    flowSpec = FlowConfigsV2ResourceHandler.createFlowSpecForConfig(flowConfig);
+    Assert.assertNotEquals(flowSpec.getConfig().getString("prop.required"), pathEnv);
+  }
+
   @Test(expectedExceptions = FlowConfigLoggedException.class)
   public void testCreateFlowSpecRejectsInvalidFlowGroup() {
     FlowConfig flowConfig = new FlowConfig()

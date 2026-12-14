@@ -45,6 +45,7 @@ import com.linkedin.restli.server.UpdateResponse;
 import com.linkedin.restli.server.util.PatchApplier;
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
+import com.typesafe.config.ConfigResolveOptions;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -347,7 +348,9 @@ public class FlowConfigsV2ResourceHandler implements FlowConfigsResourceHandlerI
     try {
       // We first convert the StringMap object to a String object and then use ConfigFactory#parseString() to parse the
       // HOCON string.
-      configWithFallback = config.withFallback(ConfigFactory.parseString(flowConfig.getProperties().toString()).resolve());
+      configWithFallback = config.withFallback(
+          ConfigFactory.parseString(flowConfig.getProperties().toString())
+              .resolve(ConfigResolveOptions.defaults().setUseSystemEnvironment(false)));
     } catch (Exception e) {
       configWithFallback = config.withFallback(ConfigFactory.parseMap(flowConfig.getProperties()));
     }
