@@ -271,8 +271,9 @@ public class BaseDataPublisher extends SingleTaskDataPublisher {
       if (!fsForBranch.exists(metadataFilename)) {
         return null;
       }
-      FSDataInputStream existingMetadata = writerFileSystemByBranches.get(branchId).open(metadataFilename);
-      return IOUtils.toString(existingMetadata, StandardCharsets.UTF_8);
+      try (FSDataInputStream existingMetadata = writerFileSystemByBranches.get(branchId).open(metadataFilename)) {
+        return IOUtils.toString(existingMetadata, StandardCharsets.UTF_8);
+      }
     } catch (IOException e) {
       LOG.warn("IOException {} while trying to read existing metadata {} - treating as null", e.getMessage(),
           metadataFilename.toString());
