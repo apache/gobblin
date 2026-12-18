@@ -207,7 +207,7 @@ public class FSSpecStore extends InstrumentedSpecStore {
     for (Spec spec : specs) {
       if (null == highestVersionSpec) {
         highestVersionSpec = spec;
-      } else if (null != spec.getVersion() && spec.getVersion().compareTo(spec.getVersion()) > 0) {
+      } else if (null != spec.getVersion() && spec.getVersion().compareTo(highestVersionSpec.getVersion()) > 0) {
         highestVersionSpec = spec;
       }
     }
@@ -438,3 +438,4 @@ public class FSSpecStore extends InstrumentedSpecStore {
     return specs;
   }
 }
+
