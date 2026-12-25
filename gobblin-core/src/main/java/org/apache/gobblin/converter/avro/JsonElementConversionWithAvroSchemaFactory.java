@@ -21,6 +21,7 @@ import com.google.common.base.Preconditions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.apache.avro.Schema;
@@ -49,7 +50,7 @@ public class JsonElementConversionWithAvroSchemaFactory extends JsonElementConve
 
     Type type;
     try {
-      type = Type.valueOf(fieldType.toUpperCase());
+      type = Type.valueOf(fieldType.toUpperCase(Locale.ROOT));
     } catch (IllegalArgumentException e) {
       throw new UnsupportedDateTypeException(fieldType + " is unsupported");
     }
