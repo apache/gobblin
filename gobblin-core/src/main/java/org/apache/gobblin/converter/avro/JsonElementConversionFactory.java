@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 
@@ -223,7 +224,7 @@ public class JsonElementConversionFactory {
     }
 
     public JsonElementConverter(String fieldName, boolean nullable, String sourceType) {
-      JsonSchema jsonSchema = buildBaseSchema(Type.valueOf(sourceType.toUpperCase()));
+      JsonSchema jsonSchema = buildBaseSchema(Type.valueOf(sourceType.toUpperCase(Locale.ROOT)));
       jsonSchema.setColumnName(fieldName);
       jsonSchema.setNullable(nullable);
       this.jsonSchema = jsonSchema;
