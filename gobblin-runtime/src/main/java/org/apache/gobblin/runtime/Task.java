@@ -21,6 +21,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
@@ -295,7 +296,7 @@ public class Task implements TaskIFace {
     String mode = state
         .getProp(TaskConfigurationKeys.TASK_EXECUTION_MODE, TaskConfigurationKeys.DEFAULT_TASK_EXECUTION_MODE);
     try {
-      return ExecutionModel.valueOf(mode.toUpperCase());
+      return ExecutionModel.valueOf(mode.toUpperCase(Locale.ROOT));
     } catch (Exception e) {
       LOG.warn("Could not find an execution model corresponding to {}, returning {}", mode, ExecutionModel.BATCH, e);
       return ExecutionModel.BATCH;
